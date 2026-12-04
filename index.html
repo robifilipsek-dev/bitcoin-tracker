@@ -56,7 +56,7 @@ small,.mu{color:var(--mu)}small{font-size:13px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.m{background:var(--c2);border-radius:14px;padding:12px 14px}.m b{display:block;font-size:19px;font-weight:700;margin-top:3px;overflow-wrap:anywhere}
 .b{min-height:48px;border-radius:14px;font-weight:600;padding:0 16px;background:var(--fill);color:var(--tt)}.b.p{background:var(--tint);color:#000}.b.w{width:100%}
 .res{font-size:26px;font-weight:700;letter-spacing:-.025em;color:var(--tt);margin-top:14px;overflow-wrap:anywhere}
-.log{display:grid;max-height:340px;overflow:auto}.lr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0}.lr+.lr{border-top:.5px solid var(--sep)}.lr b{font-size:17px}.lr small{display:block}.lr button{width:30px;height:30px;border-radius:50%;background:var(--fill);color:var(--mu);font-size:18px;flex:none}
+.purchase-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:11px 0;border-bottom:.5px solid var(--sep)}.purchase-row:last-child{border-bottom:0}.purchase-row b{font-size:15px}.purchase-row small{display:block;font-size:12px;margin-top:2px}.purchase-actions{display:flex;gap:6px}.purchase-actions button{width:30px;height:30px;border-radius:50%;background:var(--fill);color:var(--mu);font-size:15px;flex:none}.purchase-actions button.delete{color:var(--red)}.purchase-empty{padding:10px 0;color:var(--mu);font-size:13px}.log{display:grid;max-height:340px;overflow:auto}.lr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0}.lr+.lr{border-top:.5px solid var(--sep)}.lr b{font-size:17px}.lr small{display:block}.lr button{width:30px;height:30px;border-radius:50%;background:var(--fill);color:var(--mu);font-size:18px;flex:none}
 footer{max-width:1480px;margin:6px auto 0;padding:0 var(--pad);text-align:center;font-size:12px;line-height:1.7;color:var(--mu)}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:11px 18px;border-radius:99px;font-size:14px;font-weight:500;z-index:30;max-width:92vw;text-align:center}#toast:empty{display:none}
 dialog{margin:auto;width:min(92vw,400px);padding:22px;border:0;border-radius:24px;background:var(--c1);color:var(--tx)}dialog::backdrop{background:#0008;backdrop-filter:blur(4px)}dialog p{font-size:15px;line-height:1.6;margin:14px 0}dialog .top{display:flex;justify-content:space-between;align-items:center}dialog h2{margin:0}
@@ -78,10 +78,23 @@ dialog{margin:auto;width:min(92vw,400px);padding:22px;border:0;border-radius:24p
 <div class="stats"><div><small>Najnižja</small><b id="low">—</b></div><div><small>Najvišja</small><b id="high">—</b></div><div><small>Začetek obdobja</small><b id="first">—</b></div><div><small>Razpon</small><b id="spread">—</b></div></div>
 <div class="meta"><span id="source">Vir: —</span><span id="updated">—</span></div></section>
 <div class="cols">
-<div class="col"><section class="card" id="pf" style="--o:2"><h2><i class="hi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/></svg></i>Moj portfelj</h2><div class="grp"><label class="rw"><span>Količina</span><span class="inp"><input id="amount" inputmode="decimal" placeholder="0" autocomplete="off"><em>BTC</em></span></label><label class="rw"><span>Nabavna cena</span><span class="inp"><input id="purchase" inputmode="decimal" placeholder="0,00" autocomplete="off"><em>€ / BTC</em></span></label></div><p class="hint err" id="inputError" role="status"></p>
+<div class="col"><section class="card" id="pf" style="--o:2"><h2><i class="hi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/></svg></i>Moj portfelj</h2><div class="grp">
+<label class="rw"><span>Količina nakupa</span><span class="inp"><input id="buyAmount" inputmode="decimal" placeholder="0,00000000" autocomplete="off"><em>BTC</em></span></label>
+<label class="rw"><span>Nabavna cena</span><span class="inp"><input id="buyPrice" inputmode="decimal" placeholder="0,00" autocomplete="off"><em>€ / BTC</em></span></label>
+<label class="rw"><span>Datum nakupa</span><span class="inp"><input id="buyDate" type="date" autocomplete="off"></span></label>
+</div>
+<button id="addPurchase" class="b p w" style="margin-top:12px">＋ Dodaj nakup</button>
+<p class="hint err" id="inputError" role="status"></p>
+<div class="stats" style="margin-top:16px">
+<div><small>Skupna količina</small><b id="totalAmount">—</b></div>
+<div><small>Povprečna nabavna cena</small><b id="avgPurchase">—</b></div>
+</div>
 <div class="big" id="value">—</div><small>Vrednost portfelja · vloženo <b id="invested" class="mu">—</b></small>
 <div class="two"><div class="m"><small>Dobiček / izguba</small><b id="profit">—</b></div><div class="m"><small>Donosnost</small><b id="roi">—</b></div></div>
-<div class="m" style="margin-top:10px"><small>Sprememba v 24 urah</small><b id="day">—</b></div><p class="hint">Brez provizij, davkov in razlike med nakupno in prodajno ceno.</p></section></div>
+<div class="m" style="margin-top:10px"><small>Sprememba v 24 urah</small><b id="day">—</b></div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:18px;margin-bottom:8px"><b>Posamezni nakupi</b><small id="purchaseCount">0 nakupov</small></div>
+<div class="log" id="purchaseList" aria-live="polite"><small class="hint">Še ni dodanih nakupov.</small></div>
+<p class="hint">Vrednosti so informativne in ne vključujejo provizij, davkov ali razlike med nakupno in prodajno ceno. Povprečna nabavna cena je tehtana glede na količino posameznega nakupa.</p></section></div>
 <div class="col"><section class="card" id="tl" style="--o:3"><h2><i class="hi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></i>Pretvornik</h2><div class="grp"><label class="rw"><span>Znesek</span><span class="inp"><input id="cEur" inputmode="decimal" value="100" autocomplete="off"><em>€</em></span></label><label class="rw"><span>Količina</span><span class="inp"><input id="cQty" inputmode="decimal" placeholder="0" autocomplete="off"><em>BTC</em></span></label></div><p class="hint">Vnesi znesek ali količino. Po prikazani ceni, brez provizij.</p></section>
 </div>
 <div class="col"><section class="card" style="--o:1"><h2><i class="hi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></i>Vrednost po količini</h2><div class="grp" id="shares"></div></section>
@@ -108,19 +121,78 @@ function setTheme(){const t=document.documentElement.dataset.theme;document.quer
 $('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('theme',t)}catch{}setTheme()};setTheme();
 addEventListener('scroll',()=>$('bar').classList.toggle('sc',scrollY>8),{passive:true});
 new IntersectionObserver(([e])=>{$('barPrice').textContent=e.isIntersecting||!price?'':num(price)+' €'}).observe($('price'));
-// ---------- portfelj ----------
+// ---------- portfelj: posamezni nakupi ----------
 const fmtIn=(v,d)=>{let s=v.toFixed(d);if(s.includes('.'))s=s.replace(/0+$/,'').replace(/\.$/,'');return s.replace('.',',')};
-let last='eur';
+let last='eur', transactions=[], editingId=null;
+const todayLocal=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+$('buyDate').value=todayLocal();
+
 function conv(){if(!price)return;if(last==='eur'){const v=parse('cEur');$('cQty').value=v>0?fmtIn(v/price,C.gold?4:8):''}else{const q=parse('cQty');$('cEur').value=q>0?fmtIn(q*price,2):''}}
-function calc(save){const a=parse('amount'),pp=parse('purchase'),ok=Number.isFinite(a)&&Number.isFinite(pp);$('inputError').textContent=ok?'':'Vnesi veljavno število, npr. 0,25.';
-for(const id of['amount','purchase','cEur','cQty'])$(id).setAttribute('aria-invalid',String(!Number.isFinite(parse(id))));
-if(save&&ok)write(C.key,{amount:a,purchasePrice:pp});
-const inv=ok?a*pp:NaN,val=ok&&price?a*price:NaN;$('invested').textContent=eur(inv);$('value').textContent=eur(val);
-signed($('profit'),pp>0?val-inv:NaN);signed($('roi'),inv>0?(val/inv-1)*100:NaN,' %');
-const c=quote?.change24h;signed($('day'),Number.isFinite(val)&&Number.isFinite(c)&&a>0?val-val/(1+c/100):NaN);
-conv()}
-const stored=read(C.key,{}),sv=stored&&typeof stored==='object'?stored:{};if(sv.amount>=0)$('amount').value=String(sv.amount).replace('.',',');if(sv.purchasePrice>=0)$('purchase').value=String(sv.purchasePrice).replace('.',',');
-for(const id of['amount','purchase'])$(id).oninput=()=>calc(true);$('cEur').oninput=()=>{last='eur';calc()};$('cQty').oninput=()=>{last='qty';calc()};
+
+function savePortfolio(){write(C.key,{transactions});}
+function totals(){
+  const amount=transactions.reduce((s,t)=>s+t.amount,0);
+  const invested=transactions.reduce((s,t)=>s+t.amount*t.purchasePrice,0);
+  return {amount,invested,avg:amount>0?invested/amount:0};
+}
+function renderPurchases(){
+  const list=$('purchaseList');list.replaceChildren();
+  $('purchaseCount').textContent=transactions.length+' '+(transactions.length===1?'nakup':transactions.length===2?'nakupa':transactions.length<5?'nakupi':'nakupov');
+  if(!transactions.length){const empty=document.createElement('div');empty.className='purchase-empty';empty.textContent='Še ni dodanih nakupov.';list.append(empty);return}
+  [...transactions].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).forEach(t=>{
+    const row=document.createElement('div');row.className='purchase-row';
+    const info=document.createElement('div'),title=document.createElement('b'),detail=document.createElement('small'),cost=document.createElement('small');
+    title.textContent=fmtIn(t.amount,8)+' BTC';
+    detail.textContent=(t.date?new Date(t.date+'T12:00:00').toLocaleDateString('sl-SI'):'Datum ni določen')+' · '+eur(t.purchasePrice)+'/BTC';
+    cost.textContent='Vložek: '+eur(t.amount*t.purchasePrice);
+    info.append(title,detail,cost);
+    const actions=document.createElement('div');actions.className='purchase-actions';
+    const edit=document.createElement('button');edit.type='button';edit.title='Uredi nakup';edit.setAttribute('aria-label','Uredi nakup');edit.textContent='✎';
+    edit.onclick=()=>{editingId=t.id;$('buyAmount').value=fmtIn(t.amount,8);$('buyPrice').value=fmtIn(t.purchasePrice,2);$('buyDate').value=t.date||todayLocal();$('addPurchase').textContent='Shrani spremembe';$('buyAmount').focus()};
+    const del=document.createElement('button');del.type='button';del.className='delete';del.title='Izbriši nakup';del.setAttribute('aria-label','Izbriši nakup');del.textContent='×';
+    del.onclick=()=>{if(!confirm('Želiš izbrisati ta nakup?'))return;transactions=transactions.filter(x=>x.id!==t.id);if(editingId===t.id)resetPurchaseForm();savePortfolio();renderPurchases();calc()};
+    actions.append(edit,del);row.append(info,actions);list.append(row);
+  });
+}
+function resetPurchaseForm(){editingId=null;$('buyAmount').value='';$('buyPrice').value='';$('buyDate').value=todayLocal();$('addPurchase').textContent='＋ Dodaj nakup'}
+function addOrUpdatePurchase(){
+  const amount=parse('buyAmount'),purchasePrice=parse('buyPrice'),date=$('buyDate').value;
+  if(!(Number.isFinite(amount)&&amount>0&&Number.isFinite(purchasePrice)&&purchasePrice>0&&date)){
+    $('inputError').textContent='Vnesi veljavno količino, nabavno ceno in datum nakupa.';return;
+  }
+  $('inputError').textContent='';
+  const wasEditing=Boolean(editingId);
+  if(editingId){const t=transactions.find(x=>x.id===editingId);if(t)Object.assign(t,{amount,purchasePrice,date})}
+  else transactions.push({id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)),amount,purchasePrice,date});
+  savePortfolio();resetPurchaseForm();renderPurchases();calc();toast(wasEditing?'Nakup je posodobljen.':'Nakup je dodan.');
+}
+function calc(){
+  const {amount,invested,avg}=totals(),ok=transactions.every(t=>Number.isFinite(t.amount)&&t.amount>0&&Number.isFinite(t.purchasePrice)&&t.purchasePrice>0);
+  $('inputError').textContent=ok?'':'Preveri podatke o nakupih.';
+  for(const id of['buyAmount','buyPrice','cEur','cQty'])$(id).setAttribute('aria-invalid',String(!Number.isFinite(parse(id))));
+  const val=price&&amount>0?amount*price:NaN;
+  $('totalAmount').textContent=fmtIn(amount,8)+' BTC';
+  $('avgPurchase').textContent=amount>0?eur(avg)+'/BTC':'—';
+  $('invested').textContent=eur(invested);$('value').textContent=eur(val);
+  signed($('profit'),amount>0&&Number.isFinite(val)?val-invested:NaN);
+  signed($('roi'),invested>0&&Number.isFinite(val)?(val/invested-1)*100:NaN,' %');
+  const c=quote?.change24h;signed($('day'),Number.isFinite(val)&&Number.isFinite(c)&&amount>0?val-val/(1+c/100):NaN);
+  conv();
+}
+$('addPurchase').onclick=addOrUpdatePurchase;
+for(const id of['buyAmount','buyPrice'])$(id).oninput=()=>$('inputError').textContent='';
+$('cEur').oninput=()=>{last='eur';calc()};$('cQty').oninput=()=>{last='qty';calc()};
+
+// Migracija starega portfelja: ohrani obstoječo količino in nabavno ceno kot en nakup.
+const stored=read(C.key,{}),sv=stored&&typeof stored==='object'?stored:{};
+if(Array.isArray(sv.transactions)){
+  transactions=sv.transactions.filter(t=>t&&Number.isFinite(+t.amount)&&+t.amount>0&&Number.isFinite(+t.purchasePrice)&&+t.purchasePrice>0)
+    .map((t,i)=>({id:String(t.id||('migrated'+i)),amount:+t.amount,purchasePrice:+t.purchasePrice,date:t.date||todayLocal()}));
+}else if(Number.isFinite(+sv.amount)&&+sv.amount>0&&Number.isFinite(+sv.purchasePrice)&&+sv.purchasePrice>0){
+  transactions=[{id:'legacy-'+Date.now(),amount:+sv.amount,purchasePrice:+sv.purchasePrice,date:todayLocal()}];
+  savePortfolio();
+}
+renderPurchases();
 // ---------- cena ----------
 async function json(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(u,{signal:c.signal,cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
 async function live(){try{if(C.gold){const[p,e]=await Promise.all([json(BIN+'ticker/24hr?symbol=PAXGUSDT'),json(BIN+'ticker/24hr?symbol=EURUSDT')]),px=+p.lastPrice/+e.lastPrice/C.divisor,op=+p.openPrice/+e.openPrice/C.divisor;if(!(px>0))throw 0;return{price:px,change24h:(px/op-1)*100,timestamp:Math.min(+p.closeTime,+e.closeTime)||Date.now(),source:'Binance · PAXG'}}
