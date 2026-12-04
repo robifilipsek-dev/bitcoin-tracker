@@ -117,7 +117,7 @@ dialog{margin:auto;width:min(92vw,400px);padding:22px;border:0;border-radius:24p
 const C={"gold": false, "name": "Bitcoin", "unit": "BTC", "symbol": "₿", "id": "bitcoin", "key": "btcTrackerPortfolio", "cache": "btcTrackerCache", "divisor": 1, "shares": [0.001, 0.01, 0.1, 0.5, 1], "accent": "#ff9f0a", "slug": "bitcoin"},$=id=>document.getElementById(id),BIN='https://data-api.binance.vision/api/v3/',CG='https://api.coingecko.com/api/v3/',nfs={};
 const num=(v,d=2)=>Number.isFinite(v)?(nfs[d]||(nfs[d]=new Intl.NumberFormat('sl-SI',{minimumFractionDigits:d,maximumFractionDigits:d}))).format(v):'—',eur=v=>Number.isFinite(v)?num(v)+' €':'—';
 const read=(k,f=null)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
-const RANGES=[['3h','3 ure',3*36e5,'1m',180],['12h','12 ur',12*36e5,'5m',144],['1d','24 ur',864e5,'15m',96],['7d','7 dni',7*864e5,'1h',168],['1m','1 mes.',30*864e5,'4h',180],['3m','3 mes.',90*864e5,'1d',90],['1y','1 leto',365*864e5,'1d',365],['5y','5 let',5*365*864e5,'1w',261],['max','Vse',0,'1w',1000]].map(a=>({k:a[0],l:a[1],ms:a[2],iv:a[3],lim:a[4]}));
+const RANGES=[['3h','3 ure',3*36e5,'1m',180],['12h','12 ur',12*36e5,'5m',144],['1d','24 ur',864e5,'15m',96],['7d','7 dni',7*864e5,'1h',168],['1m','1 mes.',30*864e5,'4h',180],['3m','3 mes.',90*864e5,'1d',90],['1y','1 leto',365*864e5,'1d',365],['5y','5 let',5*365*864e5,'1w',261],['10y','10 let',3652*864e5,'1w',523],['max','Vse',0,'1w',1000]].map(a=>({k:a[0],l:a[1],ms:a[2],iv:a[3],lim:a[4]}));
 const IV={'1m':6e4,'5m':3e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5,'1w':6048e5};
 let price=null,quote=null,hist=[],range=read(C.key+'_range','1d'),req=0,busy=false,geo=null,snapshots=read(C.key+'_snapshots',[]),toastT;
 if(!Array.isArray(snapshots))snapshots=[];if(!RANGES.some(r=>r.k===range))range='1d';
@@ -234,13 +234,24 @@ $('refresh').onclick=()=>refresh();
 // ---------- zgodovina in graf ----------
 for(const r of RANGES){const b=document.createElement('button');b.textContent=r.l;b.dataset.k=r.k;b.onclick=()=>{range=r.k;write(C.key+'_range',range);loadHistory(false);b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})};$('ranges').append(b)}
 async function klines(sym,r){const rows=await json(BIN+'klines?symbol='+sym+'&interval='+r.iv+'&startTime='+(r.ms?Date.now()-r.ms-IV[r.iv]:0)+'&limit='+Math.min(1000,r.lim+3));if(!Array.isArray(rows)||!rows.length)throw Error('h');return rows.map(x=>[x[0],+x[4]])}
-async function getHistory(r){try{if(C.gold){const[p,e]=await Promise.all([klines('PAXGUSDT',r),klines('EURUSDT',r)]);let j=0,fx=0;const out=[];for(const[t,v]of p){while(j<e.length&&e[j][0]<=t)fx=e[j++][1];if(fx>0)out.push([t,v/fx/C.divisor])}if(out.length>1)return{data:out,source:'Binance · PAXG/EUR'}}else return{data:await klines('BTCEUR',r),source:'Binance · BTC/EUR'}}catch{}
+// Dolga zgodovina (10 let / Vse): Binance BTC/EUR sega le do 2020, zato uporabimo brezplačne vire brez ključa.
+const isLong=r=>r.k==='10y'||r.k==='max';
+async function fromBlockchain(){
+const[b,f]=await Promise.all([json('https://api.blockchain.info/charts/market-price?timespan=all&sampled=true&format=json&cors=true'),json('https://api.frankfurter.dev/v1/2010-01-01..?base=USD&symbols=EUR')]);
+const fx=Object.entries(f.rates).map(([d,v])=>[Date.parse(d),v.EUR]).filter(x=>x[1]>0).sort((a,b)=>a[0]-b[0]);if(!fx.length)throw Error('fx');
+let j=0,rate=fx[0][1];const out=[];for(const p of b.values){const t=p.x*1000;while(j<fx.length&&fx[j][0]<=t)rate=fx[j++][1];if(p.y>0)out.push([t,p.y*rate])}
+if(out.length<2)throw Error('h');return{data:out,source:'Blockchain.com (USD) · tečaj ECB'}}
+async function longHistory(r){try{return await fromBlockchain()}catch{}
+return{data:await klines('BTCEUR',r),source:'Binance · BTC/EUR (samo od 2020)',partial:true}}
+async function getHistory(r){if(isLong(r)&&!C.gold)return longHistory(r);try{if(C.gold){const[p,e]=await Promise.all([klines('PAXGUSDT',r),klines('EURUSDT',r)]);let j=0,fx=0;const out=[];for(const[t,v]of p){while(j<e.length&&e[j][0]<=t)fx=e[j++][1];if(fx>0)out.push([t,v/fx/C.divisor])}if(out.length>1)return{data:out,source:'Binance · PAXG/EUR'}}else return{data:await klines('BTCEUR',r),source:'Binance · BTC/EUR'}}catch{}
 if(!r.ms||r.ms>365*864e5)throw Error('h');const days=r.ms<=864e5?1:r.ms<=7*864e5?7:r.ms<=30*864e5?30:r.ms<=90*864e5?90:365,d=await json(CG+'coins/'+C.id+'/market_chart?vs_currency=eur&days='+days),cut=Date.now()-r.ms;return{data:d.prices.filter(p=>p[0]>=cut).map(p=>[p[0],p[1]/C.divisor]),source:'CoinGecko'+(C.gold?' · PAXG':'')}}
 async function loadHistory(silent){const my=++req,r=R();document.querySelectorAll('#ranges button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===range)));
 if(!silent){hist=[];geo=null;$('chart').innerHTML='<div class="empty">Pridobivam zgodovino …</div>';for(const id of['low','high','first','spread'])$(id).textContent='—';$('roLabel').textContent='—';$('roValue').textContent='—'}
-const key=C.key+'_h4_'+r.k,ttl=r.ms<=864e5?45e3:r.ms<=7*864e5?18e4:r.ms<=30*864e5?6e5:36e5,c=read(key);let res=null,old=false;
-try{if(c&&Date.now()-c.timestamp<ttl)res=c;else{res=await getHistory(r);res.timestamp=Date.now();write(key,res)}}catch{if(c){res=c;old=true}}
+const key=C.key+'_h5_'+r.k,ttl=isLong(r)?432e5:r.ms<=864e5?45e3:r.ms<=7*864e5?18e4:r.ms<=30*864e5?6e5:36e5,c=read(key);let res=null,old=false;
+try{if(c&&Date.now()-c.timestamp<ttl)res=c;else{res=await getHistory(r);res.timestamp=Date.now();if(!res.partial)write(key,res)}}catch{if(c){res=c;old=true}}
 if(my!==req)return;const data=(res?.data||[]).filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&p[1]>0&&(!r.ms||p[0]>=Date.now()-r.ms)).sort((a,b)=>a[0]-b[0]);
+// dolgi viri zaostajajo, zato na konec dodamo trenutno ceno
+if(isLong(r)&&data.length&&quote&&quote.timestamp>data.at(-1)[0])data.push([quote.timestamp,price]);
 if(data.length<2){if(!hist.length){$('chart').innerHTML='<div class="empty">Zgodovina trenutno ni dosegljiva.<br>Izberi drugo obdobje ali osveži.</div>'}return}
 hist=data;const v=data.map(p=>p[1]),lo=Math.min(...v),hi=Math.max(...v);$('low').textContent=eur(lo);$('high').textContent=eur(hi);$('first').textContent=eur(v[0]);$('spread').textContent=num((hi/lo-1)*100)+' %';
 $('source').textContent='Cena: '+(quote?.source||'—')+' · Graf: '+res.source+(old?' · shranjeni podatki':'');draw()}
@@ -250,11 +261,11 @@ else{const r=R();$('roLabel').textContent=new Date(p[0]).toLocaleString('sl-SI',
 if(!p)s.textContent+=' €';b.append(s,' ',pill)}
 function niceTicks(lo,hi,n){const raw=(hi-lo)/n,p=10**Math.floor(Math.log10(raw)),f=raw/p,s=(f<1.5?1:f<3?2:f<7?5:10)*p,out=[];for(let v=Math.ceil(lo/s)*s;v<=hi;v+=s)out.push(+v.toFixed(10));return{ticks:out,step:s}}
 function draw(){const el=$('chart'),W=el.clientWidth,H=el.clientHeight;if(!hist.length||W<60||H<60)return;
-const Lm=4,Rm=W<520?54:66,T=14,B=28,pw=W-Lm-Rm,ph=H-T-B,t0=hist[0][0],t1=hist.at(-1)[0],v=hist.map(p=>p[1]);let lo=Math.min(...v),hi=Math.max(...v);const pad=(hi-lo)*.1||hi*.002,min=lo-pad,max=hi+pad,
+const Lm=4,Rm=W<520?54:66,T=14,B=28,pw=W-Lm-Rm,ph=H-T-B,t0=hist[0][0],t1=hist.at(-1)[0],v=hist.map(p=>p[1]);let lo=Math.min(...v),hi=Math.max(...v);const pad=(hi-lo)*.1||hi*.002,min=Math.max(0,lo-pad),max=hi+pad,
 X=t=>Lm+(t-t0)/(t1-t0||1)*pw,Y=y=>T+(max-y)/(max-min)*ph,first=v[0],lastV=v.at(-1),up=lastV>=first;el.style.setProperty('--lc',up?'var(--green)':'var(--red)');
 const pts=hist.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' '),{ticks,step}=niceTicks(min,max,Math.max(3,Math.round(ph/70))),d=step>=1?0:Math.min(6,Math.ceil(-Math.log10(step)-1e-9));
 let g='';for(const t of ticks){const y=Y(t);g+='<line class="gl" x1="'+Lm+'" x2="'+(W-Rm)+'" y1="'+y+'" y2="'+y+'"/><text class="ax" x="'+(W-Rm+8)+'" y="'+(y+4)+'">'+num(t,d)+'</text>'}
-const span=t1-t0,n=Math.max(2,Math.floor(pw/95)),fo=span<=36e5*30?{hour:'2-digit',minute:'2-digit'}:span<=400*864e5?{day:'numeric',month:'short'}:{month:'short',year:'2-digit'};
+const span=t1-t0,n=Math.max(2,Math.floor(pw/95)),fo=span<=36e5*30?{hour:'2-digit',minute:'2-digit'}:span<=400*864e5?{day:'numeric',month:'short'}:{month:'short',year:'numeric'};
 for(let i=0;i<=n;i++){const t=t0+span*i/n;g+='<text class="ax" x="'+X(t)+'" y="'+(H-8)+'" text-anchor="'+(i===0?'start':i===n?'end':'middle')+'">'+new Date(t).toLocaleString('sl-SI',fo)+'</text>'}
 const dd=Math.max(d,C.gold?2:0),yl=Y(lastV);
 el.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Gibanje cene '+C.name+'"><defs><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--lc);stop-opacity:.3"/><stop offset="1" style="stop-color:var(--lc);stop-opacity:0"/></linearGradient></defs>'+g+
